@@ -24561,3 +24561,28 @@ body.light-mode .settings-back-btn:hover {
 
 }
 
+
+.admin-message-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 7px;
+}
+
+.admin-message-actions button {
+    background: transparent;
+    border: none;
+    padding: 3px 0;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.admin-edit-message {
+    color: inherit;
+    opacity: 0.75;
+}
+
+.admin-delete-message {
+    color: #ef4444;
+}
+
