@@ -24467,3 +24467,97 @@ body.light-mode .settings-back-btn:hover {
     }
 
 }
+
+
+/* =========================================
+   NOIRBITCOIN - IMAGE ATTACHMENT FIX
+   Preserve existing chat colors and design
+========================================= */
+
+/* Keep the composer appearance unchanged */
+.chat-input-area {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    flex-shrink: 0;
+}
+
+/* Keep camera, textbox and send button in one row */
+.chat-input-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 9px;
+    min-width: 0;
+}
+
+/* Small selected image preview */
+.photo-preview {
+    display: none;
+    position: relative;
+    align-self: flex-start;
+    width: fit-content;
+    max-width: 110px;
+    max-height: 110px;
+    flex-shrink: 0;
+}
+
+/* Prevent oversized image */
+.photo-preview img {
+    display: block;
+    width: 90px;
+    height: 90px;
+    max-width: 90px;
+    max-height: 90px;
+    object-fit: cover;
+    border-radius: 9px;
+}
+
+/* Remove image button */
+#removePhotoBtn {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 25px;
+    height: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: #f59e0b;
+    color: #111827;
+    cursor: pointer;
+    z-index: 5;
+    flex-shrink: 0;
+}
+
+/* Keep textbox and send button visible */
+#chatInput {
+    flex: 1;
+    min-width: 0;
+}
+
+#sendMessageBtn {
+    flex-shrink: 0;
+}
+
+/* Mobile adjustment */
+@media (max-width: 600px) {
+
+    .chat-input-area {
+        width: 100%;
+    }
+
+    .chat-input-row {
+        width: 100%;
+    }
+
+    .photo-preview img {
+        width: 80px;
+        height: 80px;
+    }
+
+}
+
