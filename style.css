@@ -24689,3 +24689,179 @@ body.light-mode .settings-back-btn:hover {
 
 }
 
+
+/* =========================================================
+   NOIRBITCOIN — CHAT IMAGE DISPLAY
+========================================================= */
+
+.support-chat-image {
+
+    display: block;
+
+    width: auto;
+    height: auto;
+
+    max-width: 240px;
+    max-height: 220px;
+
+    object-fit: contain;
+    object-position: center;
+
+    border-radius: 12px;
+
+    margin-top: 6px;
+
+    background: #111827;
+
+    cursor: pointer;
+
+    border: 1px solid rgba(255,255,255,0.08);
+
+}
+
+
+/* =========================================================
+   CUSTOMER MESSAGE ACTIONS
+========================================================= */
+
+.message-actions {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: flex-end;
+
+    gap: 14px;
+
+    margin-top: 7px;
+
+    padding-right: 3px;
+
+}
+
+
+/* ACTION BUTTONS */
+
+.message-actions button {
+
+    background: transparent;
+
+    border: none;
+
+    padding: 3px 0;
+
+    font-family: inherit;
+
+    font-size: 11px;
+
+    font-weight: 500;
+
+    cursor: pointer;
+
+    transition: color 0.2s ease;
+
+}
+
+
+/* EDIT */
+
+.message-edit-btn {
+
+    color: rgba(255,255,255,0.55);
+
+}
+
+.message-edit-btn:hover {
+
+    color: #f59e0b;
+
+}
+
+
+/* DELETE */
+
+.message-delete-btn {
+
+    color: #d66b6b;
+
+}
+
+.message-delete-btn:hover {
+
+    color: #ff4444;
+
+}
+
+
+/* =========================================================
+   EDITED MESSAGE LABEL
+========================================================= */
+
+.message-edited-label {
+
+    display: block;
+
+    margin-top: 5px;
+
+    font-size: 10px;
+
+    color: rgba(255,255,255,0.4);
+
+    text-align: right;
+
+}
+
+
+/* =========================================================
+   IMAGE MESSAGE LAYOUT
+========================================================= */
+
+.user-message .message-content {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: flex-end;
+
+    min-width: 0;
+
+}
+
+.support-message .message-content {
+
+    min-width: 0;
+
+}
+
+
+/* =========================================================
+   MOBILE SUPPORT CHAT
+========================================================= */
+
+@media (max-width: 600px) {
+
+    .support-chat-image {
+
+        max-width: 190px;
+
+        max-height: 180px;
+
+    }
+
+    .message-content {
+
+        max-width: 85%;
+
+    }
+
+    .message-actions {
+
+        gap: 16px;
+
+    }
+
+}
+
+
