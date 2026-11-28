@@ -16,6 +16,12 @@ import {
 
 const db = getFirestore(auth.app);
 
+// ========================================
+// CLOUDINARY
+// ========================================
+
+const CLOUDINARY_CLOUD_NAME = "ca44wizk";
+const CLOUDINARY_UPLOAD_PRESET = "noirbitcoin_support";
 
 const ADMIN_UID =
     "5jLniALGV6NvdsLSK43wON8upVj1";
@@ -42,6 +48,14 @@ const adminReplyInput =
 
 const adminSendBtn =
     document.getElementById("adminSendBtn");
+
+const adminImageInput =
+    document.getElementById("adminImageInput");
+
+const adminImageName =
+    document.getElementById("adminImageName");
+
+let selectedAdminPhoto = null;
 
 const adminLogoutBtn =
     document.getElementById("adminLogoutBtn");
@@ -103,6 +117,53 @@ let unsubscribeConversation =
 let unsubscribeWithdrawal =
     null;
 
+
+// ========================================
+// ADMIN PHOTO SELECTION
+// ========================================
+
+if (adminImageInput) {
+
+    adminImageInput.addEventListener(
+        "change",
+        () => {
+
+            const file =
+                adminImageInput.files[0];
+
+            if (!file) return;
+
+            if (!file.type.startsWith("image/")) {
+
+                alert("Please select an image.");
+
+                adminImageInput.value = "";
+
+                return;
+            }
+
+            if (file.size > 10 * 1024 * 1024) {
+
+                alert("This photo is larger than 10 MB.");
+
+                adminImageInput.value = "";
+
+                return;
+            }
+
+            selectedAdminPhoto = file;
+
+            if (adminImageName) {
+
+                adminImageName.textContent =
+                    file.name;
+
+            }
+
+        }
+    );
+
+}
 
 // ========================================
 // ADMIN AUTH
