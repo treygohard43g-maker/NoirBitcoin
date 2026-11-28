@@ -57,74 +57,83 @@
     </header>
 
 
-    <!-- CHAT AREA -->
+    
+<!-- CHAT AREA -->
 
-    <main class="support-chat">
+<main class="support-chat">
+
+    <div id="chatMessages" class="chat-messages">
+    </div>
+
+    <!-- MESSAGE INPUT AREA -->
+
+    <div class="chat-input-area">
+
+        <!-- PHOTO PREVIEW -->
 
         <div
-            id="chatMessages"
-            class="chat-messages">
+            id="photoPreview"
+            class="photo-preview"
+            style="display: none;"
+        >
+
+            <img
+                id="photoPreviewImage"
+                src=""
+                alt="Selected photo"
+            >
+
+            <button
+                id="removePhotoBtn"
+                type="button"
+                aria-label="Remove photo"
+            >
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
         </div>
-<!-- PHOTO PREVIEW -->
 
-<div
-    id="photoPreview"
-    class="photo-preview"
-    style="display:none;"
->
+        <!-- INPUT ROW -->
 
-    <img
-        id="photoPreviewImage"
-        src=""
-        alt="Selected photo"
-    >
+        <div class="chat-input-row">
 
-    <button
-        id="removePhotoBtn"
-        type="button"
-        aria-label="Remove photo"
-    >
-        <i class="fa-solid fa-xmark"></i>
-    </button>
+            <button
+                id="photoBtn"
+                class="chat-photo-btn"
+                type="button"
+                aria-label="Send photo"
+            >
+                <i class="fa-solid fa-camera"></i>
+            </button>
 
-</div>
+            <input
+                type="file"
+                id="photoInput"
+                accept="image/*"
+                hidden
+            >
 
+            <input
+                type="text"
+                id="chatInput"
+                placeholder="Type your message..."
+                autocomplete="off"
+            >
 
-<!-- MESSAGE INPUT -->
+            <button
+                id="sendMessageBtn"
+                type="button"
+                aria-label="Send message"
+            >
+                <i class="fa-solid fa-arrow-up"></i>
+            </button>
 
-<div class="chat-input-area">
+        </div>
 
-    <button
-        id="photoBtn"
-        class="chat-photo-btn"
-        type="button"
-        aria-label="Send photo">
-
-        <i class="fa-solid fa-camera"></i>
-
-    </button>
-
-    <input
-        type="file"
-        id="photoInput"
-        accept="image/*"
-        hidden>
-
-    <input
-        type="text"
-        id="chatInput"
-        placeholder="Type your message..."
-        autocomplete="off">
-
-    <button
-        id="sendMessageBtn"
-        type="button"
-        aria-label="Send message">
-
-        <i class="fa-solid fa-arrow-up"></i>
-    </button>
     </div>
- </main>
+
+</main>
+
 
  <script type="module" src="support.js"></script>
 
