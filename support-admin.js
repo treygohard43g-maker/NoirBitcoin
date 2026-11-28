@@ -1511,8 +1511,9 @@ function addAdminPhoto(
 
 }
 
+
 // ========================================
-// SEND ADMIN REPLY
+// SEND ADMIN TEXT OR PHOTO
 // ========================================
 
 async function sendAdminReply() {
@@ -1520,70 +1521,125 @@ async function sendAdminReply() {
     const text =
         adminReplyInput.value.trim();
 
-
-    if (
-        !text ||
-        !selectedUserId
-    ) {
-
+    if (!text && !selectedAdminPhoto) {
         return;
-
     }
 
+    if (!selectedUserId) {
 
-    adminSendBtn.disabled =
-        true;
+        alert("Please select a customer first.");
 
+        return;
+    }
+
+    adminSendBtn.disabled = true;
 
     try {
 
-        await addDoc(
-            collection(
-                db,
-                "supportMessages"
-            ),
-            {
+        let photoURL = "";
 
-                userId:
-                    selectedUserId,
+        // ==================================
+        // UPLOAD PHOTO TO CLOUDINARY
+        // ==================================
 
-                sender:
-                    "support",
+        if (selectedAdminPhoto) {
 
-                message:
-                    text,
+            const formData = new FormData();
 
-                timestamp:
-                    serverTimestamp()
+            formData.append(
+                "file",
+                selectedAdminPhoto
+            );
+
+            formData.append(
+                "upload_preset",
+                CLOUDINARY_UPLOAD_PRESET
+            );
+
+            const response = await fetch(
+
+                `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+
+                {
+                    method: "POST",
+                    body: formData
+                }
+
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    result.error?.message ||
+                    "Photo upload failed."
+                );
 
             }
+
+            photoURL = result.secure_url;
+
+        }
+
+        // ==================================
+        // SAVE MESSAGE TO FIRESTORE
+        // ==================================
+
+        await addDoc(
+
+            collection(db, "supportMessages"),
+
+            {
+
+                userId: selectedUserId,
+
+                sender: "support",
+
+                message: text,
+
+                imageUrl: photoURL,
+
+                timestamp: serverTimestamp()
+
+            }
+
         );
 
+        // ==================================
+        // CLEAR INPUTS AFTER SUCCESS
+        // ==================================
 
-        adminReplyInput.value =
-            "";
+        adminReplyInput.value = "";
+
+        selectedAdminPhoto = null;
+
+        if (adminImageInput) {
+            adminImageInput.value = "";
+        }
+
+        if (adminImageName) {
+            adminImageName.textContent = "";
+        }
 
     } catch (error) {
 
         console.error(
-            "Unable to send reply:",
+            "Unable to send admin message:",
             error
         );
 
-
         alert(
-            "Unable to send reply."
+            "Unable to send message or photo. Please try again."
         );
 
     } finally {
 
-        adminSendBtn.disabled =
-            false;
+        adminSendBtn.disabled = false;
 
     }
 
 }
-
 
 // ========================================
 // SEND BUTTON
