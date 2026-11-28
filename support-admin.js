@@ -858,51 +858,30 @@ function selectCustomer(
 
 
                 // Render each message once.
-                messages.forEach(
-                    (message) => {
+                messages.forEach((message) => {
 
-                        if (
-                            message.imageUrl
-                        ) {
+    const isSupport =
+        message.sender === "support";
 
-                            addAdminPhoto(
-                                message.imageUrl,
+    if (message.message) {
 
-                                message.sender ===
-                                    "support"
-                            );
-
-                        } else {
-
-                            addAdminMessage(
-                                message.message ||
-                                    "",
-
-                                message.sender ===
-                                    "support"
-                            );
-
-                        }
-
-                    }
-                );
-
-
-                adminMessages.scrollTop =
-                    adminMessages.scrollHeight;
-
-            },
-
-            (error) => {
-
-                console.error(
-                    "Conversation error:",
-                    error
-                );
-
-            }
-
+        addAdminMessage(
+            message.message,
+            isSupport
         );
+
+    }
+
+    if (message.imageUrl) {
+
+        addAdminPhoto(
+            message.imageUrl,
+            isSupport
+        );
+
+    }
+
+});
 
 
     // ====================================
