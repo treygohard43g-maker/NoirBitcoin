@@ -1,3 +1,4 @@
+
 import { auth } from "./firebase.js";
 
 import {
@@ -7,7 +8,10 @@ import {
     query,
     where,
     onSnapshot,
-    serverTimestamp
+    serverTimestamp,
+    doc,
+    updateDoc,
+    deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
@@ -23,53 +27,33 @@ const db = getFirestore(auth.app);
 // ========================================
 
 const CLOUDINARY_CLOUD_NAME = "ca44wizk";
-
-const CLOUDINARY_UPLOAD_PRESET =
-    "noirbitcoin_support";
+const CLOUDINARY_UPLOAD_PRESET = "noirbitcoin_support";
 
 
 // ========================================
 // ELEMENTS
 // ========================================
 
-const chatInput =
-    document.getElementById("chatInput");
+const chatInput = document.getElementById("chatInput");
+const sendMessageBtn = document.getElementById("sendMessageBtn");
+const chatMessages = document.getElementById("chatMessages");
 
-const sendMessageBtn =
-    document.getElementById("sendMessageBtn");
+const photoBtn = document.getElementById("photoBtn");
+const photoInput = document.getElementById("photoInput");
 
-const chatMessages =
-    document.getElementById("chatMessages");
+const photoPreview = document.getElementById("photoPreview");
+const photoPreviewImage = document.getElementById("photoPreviewImage");
+const removePhotoBtn = document.getElementById("removePhotoBtn");
 
-const photoBtn =
-    document.getElementById("photoBtn");
-
-const photoInput =
-    document.getElementById("photoInput");
-
-const photoPreview =
-    document.getElementById("photoPreview");
-
-const photoPreviewImage =
-    document.getElementById("photoPreviewImage");
-
-const removePhotoBtn =
-    document.getElementById("removePhotoBtn");
-
-const supportImageViewer =
-    document.getElementById("supportImageViewer");
-
-const supportFullImage =
-    document.getElementById("supportFullImage");
-
-const closeSupportImage =
-    document.getElementById("closeSupportImage");
+const supportImageViewer = document.getElementById("supportImageViewer");
+const supportFullImage = document.getElementById("supportFullImage");
+const closeSupportImage = document.getElementById("closeSupportImage");
 
 
 let selectedPhoto = null;
+let previewObjectURL = null;
 
 let currentUser = null;
-
 let unsubscribeMessages = null;
 
 
@@ -81,10 +65,9 @@ onAuthStateChanged(auth, (user) => {
 
     if (!user) {
 
-        window.location.href =
-            "login.html";
-
+        window.location.href = "login.html";
         return;
+
     }
 
     currentUser = user;
@@ -102,149 +85,105 @@ function loadMessages() {
 
     if (!currentUser) return;
 
-
     if (unsubscribeMessages) {
-
         unsubscribeMessages();
-
     }
 
+    const messagesQuery = query(
+        collection(db, "supportMessages"),
+        where("userId", "==", currentUser.uid)
+    );
 
-    const messagesQuery =
-        query(
-            collection(
-                db,
-                "supportMessages"
-            ),
-            where(
-                "userId",
-                "==",
-                currentUser.uid
-            )
-        );
+    unsubscribeMessages = onSnapshot(
 
+        messagesQuery,
 
-    unsubscribeMessages =
-        onSnapshot(
+        (snapshot) => {
 
-            messagesQuery,
+            chatMessages.innerHTML = "";
 
-            (snapshot) => {
+            const messages = [];
 
-                chatMessages.innerHTML = "";
+            snapshot.forEach((messageDoc) => {
 
-                const messages = [];
+                messages.push({
+                    id: messageDoc.id,
+                    ...messageDoc.data()
+                });
+
+            });
 
 
-                snapshot.forEach(
-                    (messageDoc) => {
+            // Sort oldest to newest
 
-                        messages.push(
-                            messageDoc.data()
-                        );
+            messages.sort((a, b) => {
 
-                    }
+                const timeA =
+                    a.timestamp?.toMillis?.() ??
+                    Number.MAX_SAFE_INTEGER;
+
+                const timeB =
+                    b.timestamp?.toMillis?.() ??
+                    Number.MAX_SAFE_INTEGER;
+
+                return timeA - timeB;
+
+            });
+
+
+            if (messages.length === 0) {
+
+                addSupportMessage(
+                    "Hello! How can we help you today?"
                 );
 
-                 
-// Sort oldest → newest
-// Messages whose serverTimestamp() has not resolved yet
-// are placed at the bottom instead of the top.
+            } else {
 
-messages.sort(
-    (a, b) => {
+                messages.forEach((message) => {
 
-        const timeA =
-            a.timestamp?.toMillis?.() ??
-            Number.MAX_SAFE_INTEGER;
+                    if (message.sender === "support") {
 
-        const timeB =
-            b.timestamp?.toMillis?.() ??
-            Number.MAX_SAFE_INTEGER;
+                        if (message.imageUrl) {
 
-        return timeA - timeB;
+                            addSupportPhoto(message);
 
-    }
-);
-                
+                        } else {
 
-                if (
-                    messages.length === 0
-                ) {
-
-                    addSupportMessage(
-                        "Hello! How can we help you today?"
-                    );
-
-                } else {
-
-                    messages.forEach(
-                        (message) => {
-
-                            if (
-                                message.sender ===
-                                "support"
-                            ) {
-
-                                if (
-                                    message.imageUrl
-                                ) {
-
-                                    addSupportPhoto(
-                                        message.imageUrl
-                                    );
-
-                                } else {
-
-                                    addSupportMessage(
-                                        message.message ||
-                                        ""
-                                    );
-
-                                }
-
-                            } else {
-
-                                if (
-                                    message.imageUrl
-                                ) {
-
-                                    addUserPhoto(
-                                        message.imageUrl
-                                    );
-
-                                } else {
-
-                                    addUserMessage(
-                                        message.message ||
-                                        ""
-                                    );
-
-                                }
-
-                            }
+                            addSupportMessage(message);
 
                         }
-                    );
 
-                }
+                    } else {
 
+                        if (message.imageUrl) {
 
-                chatMessages.scrollTop =
-                    chatMessages.scrollHeight;
+                            addUserPhoto(message);
 
-            },
+                        } else {
 
-            (error) => {
+                            addUserMessage(message);
 
-                console.error(
-                    "Support chat error:",
-                    error
-                );
+                        }
+
+                    }
+
+                });
 
             }
 
-        );
+
+            chatMessages.scrollTop =
+                chatMessages.scrollHeight;
+
+        },
+
+        (error) => {
+
+            console.error("Support chat error:", error);
+
+        }
+
+    );
 
 }
 
@@ -255,110 +194,59 @@ messages.sort(
 
 async function sendMessage() {
 
-    const text =
-        chatInput.value.trim();
+    const text = chatInput.value.trim();
 
-
-    if (
-        !text &&
-        !selectedPhoto
-    ) {
-
-        return;
-
-    }
-
+    if (!text && !selectedPhoto) return;
 
     if (!currentUser) {
 
-        alert(
-            "Please wait for your account to load."
-        );
-
+        alert("Please wait for your account to load.");
         return;
 
     }
 
-
     sendMessageBtn.disabled = true;
-
 
     try {
 
+        let photoURL = "";
+
         // ==================================
-        // PHOTO
+        // UPLOAD PHOTO
         // ==================================
 
         if (selectedPhoto) {
 
-            console.log(
-                "Starting Cloudinary upload..."
-            );
+            if (selectedPhoto.size > 10 * 1024 * 1024) {
 
-
-            // Safety limit matching
-            // your current Cloudinary plan
-
-            if (
-                selectedPhoto.size >
-                10 * 1024 * 1024
-            ) {
-
-                alert(
-                    "This photo is larger than 10 MB. Please choose a smaller photo."
-                );
-
+                alert("This photo is larger than 10 MB.");
                 return;
 
             }
 
+            const formData = new FormData();
 
-            const formData =
-                new FormData();
-
-
-            formData.append(
-                "file",
-                selectedPhoto
-            );
-
+            formData.append("file", selectedPhoto);
 
             formData.append(
                 "upload_preset",
                 CLOUDINARY_UPLOAD_PRESET
             );
 
+            const response = await fetch(
 
-            console.log(
-                "Uploading photo to Cloudinary..."
+                `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+
+                {
+                    method: "POST",
+                    body: formData
+                }
+
             );
 
-
-            const response =
-                await fetch(
-
-                    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-
-                    {
-                        method: "POST",
-
-                        body: formData
-
-                    }
-
-                );
-
-
-            const result =
-                await response.json();
-
+            const result = await response.json();
 
             if (!response.ok) {
-
-                console.error(
-                    "Cloudinary error:",
-                    result
-                );
 
                 throw new Error(
                     result.error?.message ||
@@ -367,134 +255,180 @@ async function sendMessage() {
 
             }
 
-
-            const photoURL =
-                result.secure_url;
-
-
-            console.log(
-                "Cloudinary upload successful:",
-                photoURL
-            );
-
-
-            // ==================================
-            // SAVE MESSAGE TO FIRESTORE
-            // ==================================
-
-            await addDoc(
-
-                collection(
-                    db,
-                    "supportMessages"
-                ),
-
-                {
-
-                    userId:
-                        currentUser.uid,
-
-                    userName:
-                        currentUser.displayName ||
-                        "Customer",
-
-                    userEmail:
-                        currentUser.email ||
-                        "",
-
-                    sender:
-                        "user",
-
-                    message:
-                        text,
-
-                    imageUrl:
-                        photoURL,
-
-                    timestamp:
-                        serverTimestamp()
-
-                }
-
-            );
-
-
-            console.log(
-                "Photo message saved to Firestore."
-            );
-
-
-            clearPhotoPreview();
-
-            chatInput.value = "";
+            photoURL = result.secure_url;
 
         }
 
 
         // ==================================
-        // TEXT MESSAGE
+        // SAVE MESSAGE
         // ==================================
 
-        else {
+        await addDoc(
 
-            await addDoc(
+            collection(db, "supportMessages"),
 
-                collection(
-                    db,
-                    "supportMessages"
-                ),
+            {
 
-                {
+                userId: currentUser.uid,
 
-                    userId:
-                        currentUser.uid,
+                userName:
+                    currentUser.displayName || "Customer",
 
-                    userName:
-                        currentUser.displayName ||
-                        "Customer",
+                userEmail:
+                    currentUser.email || "",
 
-                    userEmail:
-                        currentUser.email ||
-                        "",
+                sender: "user",
 
-                    sender:
-                        "user",
+                message: text,
 
-                    message:
-                        text,
+                imageUrl: photoURL || null,
 
-                    timestamp:
-                        serverTimestamp()
+                timestamp: serverTimestamp()
 
-                }
+            }
 
-            );
+        );
 
 
-            chatInput.value = "";
+        chatInput.value = "";
 
-        }
-
+        clearPhotoPreview();
 
     } catch (error) {
 
-        console.error(
-            "SEND MESSAGE ERROR:",
-            error
-        );
+        console.error("SEND MESSAGE ERROR:", error);
 
-
-        alert(
-            "Unable to send. Please try again."
-        );
-
+        alert("Unable to send. Please try again.");
 
     } finally {
 
-        sendMessageBtn.disabled =
-            false;
+        sendMessageBtn.disabled = false;
 
     }
+
+}
+
+
+// ========================================
+// CREATE MESSAGE ACTIONS
+// ========================================
+
+function createMessageActions(message) {
+
+    const actions = document.createElement("div");
+
+    actions.className = "message-actions";
+
+
+    const editButton = document.createElement("button");
+
+    editButton.type = "button";
+    editButton.className = "message-edit-btn";
+    editButton.textContent = "Edit";
+
+
+    const deleteButton = document.createElement("button");
+
+    deleteButton.type = "button";
+    deleteButton.className = "message-delete-btn";
+    deleteButton.textContent = "Delete";
+
+
+    // Edit only the customer's own message
+
+    editButton.addEventListener("click", async () => {
+
+        if (
+            !currentUser ||
+            message.sender !== "user" ||
+            message.userId !== currentUser.uid
+        ) {
+            return;
+        }
+
+        const updatedText = prompt(
+            "Edit your message:",
+            message.message || ""
+        );
+
+        if (updatedText === null) return;
+
+        const cleanedText = updatedText.trim();
+
+        if (!cleanedText && !message.imageUrl) {
+
+            alert("Your message cannot be empty.");
+            return;
+
+        }
+
+        try {
+
+            await updateDoc(
+
+                doc(db, "supportMessages", message.id),
+
+                {
+                    message: cleanedText,
+                    edited: true,
+                    editedAt: serverTimestamp()
+                }
+
+            );
+
+        } catch (error) {
+
+            console.error("EDIT MESSAGE ERROR:", error);
+
+            alert("Unable to edit your message.");
+
+        }
+
+    });
+
+
+    // Delete only the customer's own message
+
+    deleteButton.addEventListener("click", async () => {
+
+        if (
+            !currentUser ||
+            message.sender !== "user" ||
+            message.userId !== currentUser.uid
+        ) {
+            return;
+        }
+
+        const confirmed = confirm(
+            "Are you sure you want to delete this message?"
+        );
+
+        if (!confirmed) return;
+
+        try {
+
+            await deleteDoc(
+
+                doc(db, "supportMessages", message.id)
+
+            );
+
+        } catch (error) {
+
+            console.error("DELETE MESSAGE ERROR:", error);
+
+            alert("Unable to delete your message.");
+
+        }
+
+    });
+
+
+    actions.appendChild(editButton);
+    actions.appendChild(deleteButton);
+
+    return actions;
 
 }
 
@@ -503,58 +437,45 @@ async function sendMessage() {
 // SUPPORT MESSAGE
 // ========================================
 
-function addSupportMessage(text) {
+function addSupportMessage(message) {
 
-    const messageRow =
-        document.createElement("div");
+    const messageRow = document.createElement("div");
 
     messageRow.className =
         "message-row support-message";
 
 
-    const avatar =
-        document.createElement("div");
+    const avatar = document.createElement("div");
 
-    avatar.className =
-        "message-avatar";
+    avatar.className = "message-avatar";
 
     avatar.innerHTML =
         '<i class="fa-solid fa-headset"></i>';
 
 
-    const content =
-        document.createElement("div");
+    const content = document.createElement("div");
 
-    content.className =
-        "message-content";
+    content.className = "message-content";
 
 
-    const name =
-        document.createElement("span");
+    const name = document.createElement("span");
 
-    name.className =
-        "message-name";
+    name.className = "message-name";
 
-    name.textContent =
-        "NoirBitcoin Support";
+    name.textContent = "NoirBitcoin Support";
 
 
-    const bubble =
-        document.createElement("div");
+    const bubble = document.createElement("div");
 
-    bubble.className =
-        "message-bubble";
+    bubble.className = "message-bubble";
 
-    bubble.textContent =
-        text;
+    bubble.textContent = message.message || "";
 
 
     content.appendChild(name);
-
     content.appendChild(bubble);
 
     messageRow.appendChild(avatar);
-
     messageRow.appendChild(content);
 
     chatMessages.appendChild(messageRow);
@@ -566,33 +487,50 @@ function addSupportMessage(text) {
 // USER MESSAGE
 // ========================================
 
-function addUserMessage(text) {
+function addUserMessage(message) {
 
-    const messageRow =
-        document.createElement("div");
+    const messageRow = document.createElement("div");
 
     messageRow.className =
         "message-row user-message";
 
 
-    const content =
-        document.createElement("div");
+    const content = document.createElement("div");
 
-    content.className =
-        "message-content";
+    content.className = "message-content";
 
 
-    const bubble =
-        document.createElement("div");
+    const bubble = document.createElement("div");
 
-    bubble.className =
-        "message-bubble";
+    bubble.className = "message-bubble";
 
-    bubble.textContent =
-        text;
+    bubble.textContent = message.message || "";
 
 
     content.appendChild(bubble);
+
+
+    // Edited indicator
+
+    if (message.edited) {
+
+        const editedLabel = document.createElement("span");
+
+        editedLabel.className = "message-edited-label";
+
+        editedLabel.textContent = "Edited";
+
+        content.appendChild(editedLabel);
+
+    }
+
+
+    // Customer-only actions
+
+    content.appendChild(
+        createMessageActions(message)
+    );
+
 
     messageRow.appendChild(content);
 
@@ -605,52 +543,57 @@ function addUserMessage(text) {
 // SUPPORT PHOTO
 // ========================================
 
-function addSupportPhoto(imageUrl) {
+function addSupportPhoto(message) {
 
-    const messageRow =
-        document.createElement("div");
+    const messageRow = document.createElement("div");
 
     messageRow.className =
         "message-row support-message";
 
 
-    const avatar =
-        document.createElement("div");
+    const avatar = document.createElement("div");
 
-    avatar.className =
-        "message-avatar";
+    avatar.className = "message-avatar";
 
     avatar.innerHTML =
         '<i class="fa-solid fa-headset"></i>';
 
 
-    const content =
-        document.createElement("div");
+    const content = document.createElement("div");
 
-    content.className =
-        "message-content";
+    content.className = "message-content";
 
 
-    const name =
-        document.createElement("span");
+    const name = document.createElement("span");
 
-    name.className =
-        "message-name";
+    name.className = "message-name";
 
-    name.textContent =
-        "NoirBitcoin Support";
+    name.textContent = "NoirBitcoin Support";
 
 
-    const image =
-        createChatImage(
-            imageUrl,
-            "Support photo"
-        );
+    const image = createChatImage(
+        message.imageUrl,
+        "Support photo"
+    );
 
 
     content.appendChild(name);
 
     content.appendChild(image);
+
+
+    if (message.message) {
+
+        const caption = document.createElement("div");
+
+        caption.className = "message-bubble";
+
+        caption.textContent = message.message;
+
+        content.appendChild(caption);
+
+    }
+
 
     messageRow.appendChild(avatar);
 
@@ -665,30 +608,61 @@ function addSupportPhoto(imageUrl) {
 // USER PHOTO
 // ========================================
 
-function addUserPhoto(imageUrl) {
+function addUserPhoto(message) {
 
-    const messageRow =
-        document.createElement("div");
+    const messageRow = document.createElement("div");
 
     messageRow.className =
         "message-row user-message";
 
 
-    const content =
-        document.createElement("div");
+    const content = document.createElement("div");
 
-    content.className =
-        "message-content";
+    content.className = "message-content";
 
 
-    const image =
-        createChatImage(
-            imageUrl,
-            "Photo"
-        );
-
+    const image = createChatImage(
+        message.imageUrl,
+        "Customer photo"
+    );
 
     content.appendChild(image);
+
+
+    // Optional photo caption
+
+    if (message.message) {
+
+        const caption = document.createElement("div");
+
+        caption.className = "message-bubble";
+
+        caption.textContent = message.message;
+
+        content.appendChild(caption);
+
+    }
+
+
+    if (message.edited) {
+
+        const editedLabel = document.createElement("span");
+
+        editedLabel.className = "message-edited-label";
+
+        editedLabel.textContent = "Edited";
+
+        content.appendChild(editedLabel);
+
+    }
+
+
+    // Edit and delete controls for own photo messages
+
+    content.appendChild(
+        createMessageActions(message)
+    );
+
 
     messageRow.appendChild(content);
 
@@ -701,42 +675,23 @@ function addUserPhoto(imageUrl) {
 // CHAT IMAGE
 // ========================================
 
-function createChatImage(
-    imageUrl,
-    altText
-) {
+function createChatImage(imageUrl, altText) {
 
-    const image =
-        document.createElement("img");
+    const image = document.createElement("img");
 
+    image.className = "support-chat-image";
 
-    image.className =
-        "support-chat-image";
+    image.src = imageUrl;
 
+    image.alt = altText;
 
-    image.src =
-        imageUrl;
+    image.loading = "lazy";
 
+    image.addEventListener("click", () => {
 
-    image.alt =
-        altText;
+        openSupportImage(imageUrl);
 
-
-    image.loading =
-        "lazy";
-
-
-    image.addEventListener(
-        "click",
-        () => {
-
-            openSupportImage(
-                imageUrl
-            );
-
-        }
-    );
-
+    });
 
     return image;
 
@@ -747,83 +702,61 @@ function createChatImage(
 // PHOTO BUTTON
 // ========================================
 
-if (
-    photoBtn &&
-    photoInput
-) {
+if (photoBtn && photoInput) {
 
-    photoBtn.addEventListener(
-        "click",
-        () => {
+    photoBtn.addEventListener("click", () => {
 
-            photoInput.click();
+        photoInput.click();
 
-        }
-    );
+    });
 
 
-    photoInput.addEventListener(
-        "change",
-        () => {
+    photoInput.addEventListener("change", () => {
 
-            const file =
-                photoInput.files[0];
+        const file = photoInput.files[0];
 
-
-            if (!file) return;
+        if (!file) return;
 
 
-            if (
-                !file.type.startsWith(
-                    "image/"
-                )
-            ) {
+        if (!file.type.startsWith("image/")) {
 
-                alert(
-                    "Please select an image."
-                );
+            alert("Please select an image.");
 
-                photoInput.value = "";
+            photoInput.value = "";
 
-                return;
-
-            }
-
-
-            if (
-                file.size >
-                10 * 1024 * 1024
-            ) {
-
-                alert(
-                    "This photo is larger than 10 MB."
-                );
-
-                photoInput.value = "";
-
-                return;
-
-            }
-
-
-            selectedPhoto = file;
-
-
-            const imageURL =
-                URL.createObjectURL(
-                    file
-                );
-
-
-            photoPreviewImage.src =
-                imageURL;
-
-
-            photoPreview.style.display =
-                "flex";
+            return;
 
         }
-    );
+
+
+        if (file.size > 10 * 1024 * 1024) {
+
+            alert("This photo is larger than 10 MB.");
+
+            photoInput.value = "";
+
+            return;
+
+        }
+
+
+        selectedPhoto = file;
+
+
+        if (previewObjectURL) {
+
+            URL.revokeObjectURL(previewObjectURL);
+
+        }
+
+
+        previewObjectURL = URL.createObjectURL(file);
+
+        photoPreviewImage.src = previewObjectURL;
+
+        photoPreview.style.display = "flex";
+
+    });
 
 }
 
@@ -850,15 +783,20 @@ function clearPhotoPreview() {
 
     selectedPhoto = null;
 
-
     photoInput.value = "";
-
 
     photoPreviewImage.src = "";
 
+    photoPreview.style.display = "none";
 
-    photoPreview.style.display =
-        "none";
+
+    if (previewObjectURL) {
+
+        URL.revokeObjectURL(previewObjectURL);
+
+        previewObjectURL = null;
+
+    }
 
 }
 
@@ -873,69 +811,43 @@ sendMessageBtn.addEventListener(
 );
 
 
-chatInput.addEventListener(
-    "keydown",
-    (event) => {
+chatInput.addEventListener("keydown", (event) => {
 
-        if (
-            event.key === "Enter"
-        ) {
+    if (event.key === "Enter" && !event.shiftKey) {
 
-            event.preventDefault();
+        event.preventDefault();
 
-            sendMessage();
-
-        }
+        sendMessage();
 
     }
-);
+
+});
 
 
 // ========================================
 // FULL IMAGE VIEWER
 // ========================================
 
-function openSupportImage(
-    imageUrl
-) {
+function openSupportImage(imageUrl) {
 
-    if (
-        !supportImageViewer ||
-        !supportFullImage
-    ) {
-
+    if (!supportImageViewer || !supportFullImage) {
         return;
-
     }
 
+    supportFullImage.src = imageUrl;
 
-    supportFullImage.src =
-        imageUrl;
-
-
-    supportImageViewer.classList.add(
-        "active"
-    );
+    supportImageViewer.classList.add("active");
 
 }
 
 
 function closeSupportImageViewer() {
 
-    if (
-        !supportImageViewer ||
-        !supportFullImage
-    ) {
-
+    if (!supportImageViewer || !supportFullImage) {
         return;
-
     }
 
-
-    supportImageViewer.classList.remove(
-        "active"
-    );
-
+    supportImageViewer.classList.remove("active");
 
     supportFullImage.src = "";
 
@@ -954,20 +866,14 @@ if (closeSupportImage) {
 
 if (supportImageViewer) {
 
-    supportImageViewer.addEventListener(
-        "click",
-        (event) => {
+    supportImageViewer.addEventListener("click", (event) => {
 
-            if (
-                event.target ===
-                supportImageViewer
-            ) {
+        if (event.target === supportImageViewer) {
 
-                closeSupportImageViewer();
-
-            }
+            closeSupportImageViewer();
 
         }
-    );
+
+    });
 
 }
