@@ -689,48 +689,135 @@ customerList.appendChild(
 // SELECT CUSTOMER
 // ========================================
 
+
 function selectCustomer(
     userId,
     customerName,
     customerEmail
 ) {
 
-    selectedUserId =
-        userId;
-
+    selectedUserId = userId;
 
     conversationHeader.innerHTML = `
-
         <div>
-
-            <h2>
-                ${escapeHTML(
-                    customerName
-                )}
-            </h2>
-
+            <h2>${escapeHTML(customerName)}</h2>
             <span>
-
-                ${escapeHTML(
-                    customerEmail ||
-                    "No email available"
-                )}
-
+                ${escapeHTML(customerEmail || "No email available")}
                 · Live support conversation
-
             </span>
-
         </div>
-
     `;
 
+    adminReplyInput.disabled = false;
+    adminSendBtn.disabled = false;
 
-    adminReplyInput.disabled =
-        false;
+    // Stop previous conversation listener.
+    if (unsubscribeConversation) {
+        unsubscribeConversation();
+        unsubscribeConversation = null;
+    }
 
+    // Stop previous withdrawal listener.
+    if (unsubscribeWithdrawal) {
+        unsubscribeWithdrawal();
+        unsubscribeWithdrawal = null;
+    }
 
-    adminSendBtn.disabled =
-        false;
+    const conversationQuery = query(
+        collection(db, "supportMessages"),
+        where("userId", "==", userId)
+    );
+
+    unsubscribeConversation = onSnapshot(
+        conversationQuery,
+
+        (snapshot) => {
+
+            adminMessages.innerHTML = "";
+
+            if (withdrawalVerificationPanel) {
+                adminMessages.appendChild(
+                    withdrawalVerificationPanel
+                );
+
+                withdrawalVerificationPanel.style.display =
+                    "none";
+            }
+
+            const messages = [];
+
+            snapshot.forEach((messageDoc) => {
+
+                messages.push({
+                    id: messageDoc.id,
+                    ...messageDoc.data()
+                });
+
+            });
+
+            // Oldest messages first.
+            messages.sort((a, b) => {
+
+                const timeA =
+                    a.timestamp?.toMillis?.() || 0;
+
+                const timeB =
+                    b.timestamp?.toMillis?.() || 0;
+
+                return timeA - timeB;
+
+            });
+
+            // Render messages.
+            messages.forEach((message) => {
+
+                const isSupport =
+                    message.sender === "support";
+
+                if (message.message) {
+
+                    addAdminMessage(
+                        message.message,
+                        isSupport,
+                        message.id
+                    );
+
+                }
+
+                if (message.imageUrl) {
+
+                    addAdminPhoto(
+                        message.imageUrl,
+                        isSupport,
+                        message.id,
+                        !message.message
+                    );
+
+                }
+
+            });
+
+        },
+
+        (error) => {
+
+            console.error(
+                "Conversation loading error:",
+                error
+            );
+
+            alert(
+                "Unable to load conversation. Please check the console."
+            );
+
+        }
+
+    );
+
+    loadWithdrawalVerification(userId);
+
+}
+
 
 
     // ====================================
