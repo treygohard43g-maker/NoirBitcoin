@@ -10,7 +10,7 @@ import {
     addDoc,
     serverTimestamp,
     doc,
-    updateDoc
+    updateDoc,
     deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -829,7 +829,7 @@ function selectCustomer(
                         messages.push(
                         id: messageDoc.id,
                         ...message
-                        );
+                        });
 
                     }
                 );
