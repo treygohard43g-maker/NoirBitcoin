@@ -1308,91 +1308,177 @@ function updateVerificationUI(
 
 }
 
+
+// ========================================
+// MESSAGE ACTIONS
+// ========================================
+
+function addAdminMessageActions(
+    content,
+    messageId,
+    canEdit
+) {
+
+    const actions =
+        document.createElement("div");
+
+    actions.className =
+        "admin-message-actions";
+
+    // EDIT BUTTON
+    if (canEdit) {
+
+        const editBtn =
+            document.createElement("button");
+
+        editBtn.type = "button";
+        editBtn.className = "admin-edit-message";
+        editBtn.textContent = "Edit";
+
+        editBtn.addEventListener("click", async () => {
+
+            const currentText =
+                content.querySelector(".admin-message-bubble")?.textContent || "";
+
+            const newText = prompt(
+                "Edit your message:",
+                currentText
+            );
+
+            if (newText === null) return;
+
+            const updatedText = newText.trim();
+
+            if (!updatedText) {
+                alert("Message cannot be empty.");
+                return;
+            }
+
+            try {
+
+                await updateDoc(
+                    doc(db, "supportMessages", messageId),
+                    {
+                        message: updatedText
+                    }
+                );
+
+            } catch (error) {
+
+                console.error("Unable to edit message:", error);
+
+                alert("Unable to edit this message.");
+
+            }
+
+        });
+
+        actions.appendChild(editBtn);
+
+    }
+
+    // DELETE BUTTON
+    const deleteBtn =
+        document.createElement("button");
+
+    deleteBtn.type = "button";
+    deleteBtn.className = "admin-delete-message";
+    deleteBtn.textContent = "Delete";
+
+    deleteBtn.addEventListener("click", async () => {
+
+        const confirmed = confirm(
+            "Are you sure you want to delete this support message?"
+        );
+
+        if (!confirmed) return;
+
+        try {
+
+            await deleteDoc(
+                doc(db, "supportMessages", messageId)
+            );
+
+        } catch (error) {
+
+            console.error("Unable to delete message:", error);
+
+            alert("Unable to delete this message.");
+
+        }
+
+    });
+
+    actions.appendChild(deleteBtn);
+
+    content.appendChild(actions);
+
+}
+
+
 // ========================================
 // ADD ADMIN MESSAGE
 // ========================================
 
 function addAdminMessage(
     text,
-    isSupport
+    isSupport,
+    messageId
 ) {
 
     const row =
-        document.createElement(
-            "div"
-        );
-
-
-    /*
-     * Customer message:
-     * LEFT + DARK
-     *
-     * NoirBitcoin Support:
-     * RIGHT + ORANGE
-     */
+        document.createElement("div");
 
     row.className =
         isSupport
             ? "admin-message-row support"
             : "admin-message-row customer";
 
-
     const content =
-        document.createElement(
-            "div"
-        );
+        document.createElement("div");
 
     content.className =
         "admin-message-content";
 
-
     const sender =
-        document.createElement(
-            "div"
-        );
+        document.createElement("div");
 
     sender.className =
         "admin-message-sender";
-
 
     sender.textContent =
         isSupport
             ? "NoirBitcoin Support"
             : "Customer";
 
-
     const bubble =
-        document.createElement(
-            "div"
-        );
+        document.createElement("div");
 
     bubble.className =
         "admin-message-bubble";
 
+    bubble.textContent = text;
 
-    bubble.textContent =
-        text;
+    content.appendChild(sender);
+    content.appendChild(bubble);
 
+    // Admin controls only their own messages.
+    if (isSupport) {
 
-    content.appendChild(
-        sender
-    );
+        addAdminMessageActions(
+            content,
+            messageId,
+            true
+        );
 
-    content.appendChild(
-        bubble
-    );
+    }
 
+    row.appendChild(content);
 
-    row.appendChild(
-        content
-    );
-
-
-    adminMessages.appendChild(
-        row
-    );
+    adminMessages.appendChild(row);
 
 }
+
 
 // ========================================
 // ADD ADMIN PHOTO
@@ -1400,101 +1486,77 @@ function addAdminMessage(
 
 function addAdminPhoto(
     imageUrl,
-    isSupport
+    isSupport,
+    messageId,
+    showActions = true
 ) {
 
     const row =
-        document.createElement(
-            "div"
-        );
-
+        document.createElement("div");
 
     row.className =
         isSupport
             ? "admin-message-row support"
             : "admin-message-row customer";
 
-
     const content =
-        document.createElement(
-            "div"
-        );
+        document.createElement("div");
 
     content.className =
         "admin-message-content";
 
-
     const sender =
-        document.createElement(
-            "div"
-        );
+        document.createElement("div");
 
     sender.className =
         "admin-message-sender";
-
 
     sender.textContent =
         isSupport
             ? "NoirBitcoin Support"
             : "Customer";
 
-
     const image =
-        document.createElement(
-            "img"
-        );
-
+        document.createElement("img");
 
     image.className =
         "admin-chat-image";
 
-
-    image.src =
-        imageUrl;
-
+    image.src = imageUrl;
 
     image.alt =
         isSupport
             ? "Support photo"
             : "Customer photo";
 
+    image.loading = "lazy";
 
-    image.loading =
-        "lazy";
+    image.addEventListener("click", () => {
 
+        openAdminImage(imageUrl);
 
-    image.addEventListener(
-        "click",
-        () => {
+    });
 
-            openAdminImage(
-                imageUrl
-            );
+    content.appendChild(sender);
+    content.appendChild(image);
 
-        }
-    );
+    // Admin can delete their own photo,
+    // but cannot edit a photo.
+    if (isSupport && showActions) {
 
+        addAdminMessageActions(
+            content,
+            messageId,
+            false
+        );
 
-    content.appendChild(
-        sender
-    );
+    }
 
-    content.appendChild(
-        image
-    );
+    row.appendChild(content);
 
-
-    row.appendChild(
-        content
-    );
-
-
-    adminMessages.appendChild(
-        row
-    );
+    adminMessages.appendChild(row);
 
 }
-
 
 // ========================================
 // SEND ADMIN TEXT OR PHOTO
