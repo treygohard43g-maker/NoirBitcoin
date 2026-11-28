@@ -11,6 +11,7 @@ import {
     serverTimestamp,
     doc,
     updateDoc
+    deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 
@@ -826,7 +827,8 @@ function selectCustomer(
 
 
                         messages.push(
-                            message
+                        id: messageDoc.id,
+                        ...message
                         );
 
                     }
@@ -857,8 +859,8 @@ function selectCustomer(
                 );
 
 
-                // Render each message once.
-                messages.forEach((message) => {
+   // Render each message once.
+messages.forEach((message) => {
 
     const isSupport =
         message.sender === "support";
@@ -867,7 +869,8 @@ function selectCustomer(
 
         addAdminMessage(
             message.message,
-            isSupport
+            isSupport,
+            message.id
         );
 
     }
@@ -876,7 +879,9 @@ function selectCustomer(
 
         addAdminPhoto(
             message.imageUrl,
-            isSupport
+            isSupport,
+            message.id,
+            !message.message
         );
 
     }
